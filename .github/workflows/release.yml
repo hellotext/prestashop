@@ -1,0 +1,38 @@
+name: Module
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: ['7.2', '8.1', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+      - run: find hellotext -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php tests/run.php
+      - run: node --check hellotext/views/js/hellotext.js
+
+  # The download link in Hellotext points at the latest release's hellotext.zip.
+  package:
+    if: github.event_name == 'release'
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bin/build
+      - run: gh release upload "${{ github.event.release.tag_name }}" hellotext.zip --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}

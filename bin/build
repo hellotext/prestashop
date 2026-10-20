@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Packages the module as hellotext.zip, the file merchants upload in Modules → Module Manager.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+rm -f hellotext.zip
+zip -qr hellotext.zip hellotext -x '*.DS_Store'
+echo "hellotext.zip ($(du -h hellotext.zip | cut -f1))"
