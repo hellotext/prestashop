@@ -12,6 +12,8 @@ if (!defined('_PS_VERSION_')) {
 class HellotextPayload
 {
     const CONTROL_CHARACTERS = '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u';
+    /** The account PrestaShop's GDPR module moves anonymized customers and their orders to: nobody to contact. */
+    const ANONYMOUS_EMAIL = 'anonymous@psgdpr.com';
 
     /** @var int */
     private $idShop;
@@ -37,7 +39,8 @@ class HellotextPayload
     {
         $rows = Db::getInstance()->executeS(
             'SELECT id_customer FROM `' . _DB_PREFIX_ . 'customer`
-             WHERE id_shop = ' . $this->idShop . ' AND deleted = 0 AND is_guest = 0 AND id_customer > ' . (int) $afterId . '
+             WHERE id_shop = ' . $this->idShop . ' AND deleted = 0 AND is_guest = 0 AND id_customer > ' . (int) $afterId . "
+               AND email <> '" . self::ANONYMOUS_EMAIL . "'" . '
              ORDER BY id_customer ASC LIMIT ' . ((int) $limit + 1)
         ) ?: [];
 
@@ -49,7 +52,8 @@ class HellotextPayload
     public function customer($id)
     {
         $customer = new Customer((int) $id);
-        if (!Validate::isLoadedObject($customer) || $customer->deleted || $customer->is_guest || (int) $customer->id_shop !== $this->idShop) {
+        if (!Validate::isLoadedObject($customer) || $customer->deleted || $customer->is_guest || (int) $customer->id_shop !== $this->idShop
+            || $customer->email === self::ANONYMOUS_EMAIL) {
             return null;
         }
 
@@ -209,6 +213,11 @@ class HellotextPayload
 
         $customer = new Customer((int) $order->id_customer);
         $address = new Address((int) $order->id_address_delivery);
+        // An anonymized order keeps its totals for reporting but has no buyer to contact.
+        if ($customer->email === self::ANONYMOUS_EMAIL) {
+            $customer = new Customer();
+            $address = new Address();
+        }
         $facts = $this->lifecycle($order);
         $slips = Db::getInstance()->getRow(
             'SELECT SUM(total_products_tax_incl + total_shipping_tax_incl) AS refunded, MAX(date_add) AS last_at

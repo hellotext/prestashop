@@ -225,7 +225,17 @@ class Hellotext extends Module
     private function handleConfigurationRequest($idShop)
     {
         if (Tools::getValue('code') && Tools::getValue('state')) {
-            return $this->completeConnection($idShop, (string) Tools::getValue('code'), (string) Tools::getValue('state'));
+            $notice = $this->completeConnection($idShop, (string) Tools::getValue('code'), (string) Tools::getValue('state'));
+            // Leaves the single-use code out of the address bar, so a reload does not try it again.
+            if ($notice['type'] === 'success') {
+                Tools::redirectAdmin($this->configureUrl() . '&hellotext_connected=1');
+            }
+
+            return $notice;
+        }
+
+        if (Tools::getValue('hellotext_connected') && HellotextConfig::isConnected($idShop)) {
+            return ['type' => 'success', 'message' => $this->l('Your shop is connected. Hellotext is importing your catalog.')];
         }
 
         if (Tools::isSubmit('hellotextTest') && HellotextConfig::isConnected($idShop)) {

@@ -73,7 +73,9 @@
       script.onload = function () {
         window.Hellotext ? resolve(window.Hellotext.default || window.Hellotext) : reject(new Error('SDK missing'));
       };
-      script.onerror = reject;
+      script.onerror = function () {
+        reject(new Error('Hellotext.js could not be loaded from ' + config.sdkUrl));
+      };
       document.head.appendChild(script);
     });
   }
