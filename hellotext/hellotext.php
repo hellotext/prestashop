@@ -125,8 +125,11 @@ class Hellotext extends Module
             return;
         }
 
+        // Only a shopper placing their own order in the storefront: an order an employee creates in the back
+        // office must not take the employee's own browsing session.
+        $storefront = $this->context->controller instanceof FrontController;
         $session = isset($_COOKIE['hello_session']) ? (string) $_COOKIE['hello_session'] : '';
-        if (preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
+        if ($storefront && preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
             Db::getInstance()->insert(self::SESSION_TABLE, [
                 'id_order' => (int) $params['order']->id,
                 'session' => pSQL($session),
