@@ -29,7 +29,8 @@ class HellotextStorefront
             'installationKey' => HellotextConfig::get('INSTALLATION_KEY', $idShop),
             'currency' => $context->currency->iso_code,
             'cartUrl' => $context->link->getModuleLink('hellotext', 'cartstate', [], true),
-            'identity' => self::identity($context, $idShop),
+            // The signed-in proof is fetched per visit, never rendered here: this page can be cached.
+            'identityUrl' => $context->link->getModuleLink('hellotext', 'identity', [], true),
             'product' => self::product($context, $idShop),
             // The purchased cart is gone: its lines were bought, not removed.
             'orderConfirmation' => $context->controller instanceof OrderConfirmationController,
@@ -40,22 +41,6 @@ class HellotextStorefront
         return '<script type="application/json" id="hellotext-config">'
             . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES)
             . '</script>';
-    }
-
-    /** Signed for a day: Hellotext checks the shop's signature before linking the visit to the customer. */
-    private static function identity(Context $context, $idShop)
-    {
-        if (!$context->customer || !$context->customer->isLogged() || $context->customer->is_guest) {
-            return null;
-        }
-
-        $timestamp = time();
-
-        return [
-            'id' => (string) (int) $context->customer->id,
-            'timestamp' => (string) $timestamp,
-            'signature' => HellotextSigner::identity(HellotextConfig::get('API_KEY', $idShop), $context->customer->id, $timestamp),
-        ];
     }
 
     /** The product page's product, and each combination the shopper can pick. */

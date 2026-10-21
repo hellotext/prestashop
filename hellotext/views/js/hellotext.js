@@ -82,22 +82,36 @@
 
   // Identity --------------------------------------------------------------------------------------------------
 
+  // The proof is requested for this visit's session, so it is never read from a cached page.
+  function fetchIdentity() {
+    return fetch(config.identityUrl + '&session=' + encodeURIComponent(sdk.session), {
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+      cache: 'no-store'
+    }).then(function (response) {
+      return response.ok ? response.json() : Promise.reject(new Error(response.status));
+    }).then(function (data) {
+      return data && data.identity ? data.identity : null;
+    });
+  }
+
   function identify() {
-    var identity = config.identity;
     var current = cookie('hello_user_id');
 
-    // The shopper signed out, or another customer signed in on this browser.
-    if (current && cookie('hello_user_source') === 'prestashop' && (!identity || identity.id !== current)) {
-      sdk.forget();
-    }
-    if (!identity) {
-      return Promise.resolve();
-    }
+    return fetchIdentity().then(function (identity) {
+      // The shopper signed out, or another customer signed in on this browser.
+      if (current && cookie('hello_user_source') === 'prestashop' && (!identity || identity.id !== current)) {
+        sdk.forget();
+      }
+      if (!identity) {
+        return;
+      }
 
-    return Promise.resolve(sdk.identify(identity.id, {
-      source: 'prestashop',
-      prestashop: { timestamp: identity.timestamp, signature: identity.signature }
-    })).catch(function () {
+      return Promise.resolve(sdk.identify(identity.id, {
+        source: 'prestashop',
+        prestashop: { timestamp: identity.timestamp, signature: identity.signature }
+      }));
+    }).catch(function () {
       warn('customer identification failed');
     });
   }
@@ -245,6 +259,7 @@
       if (config.product) {
         trackProduct(config.product.selected);
       }
+      // The identification above is already in flight; the product view and cart keep their own order.
       if (config.orderConfirmation) {
         saveCart([]);
       } else {

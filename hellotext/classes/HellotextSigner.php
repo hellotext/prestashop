@@ -26,10 +26,13 @@ class HellotextSigner
         return hash_equals(self::sign($secret, $timestamp, $method, $path, $body), $signature);
     }
 
-    /** Proves to Hellotext that the storefront's signed-in customer is who the page says. */
-    public static function identity($secret, $customerId, $timestamp)
+    /**
+     * Proves to Hellotext that this customer is signed in on this browser session. Bound to the session, so a copy
+     * of the proof is useless in another visit; it is valid for five minutes, and never rendered into a page.
+     */
+    public static function identity($secret, $customerId, $timestamp, $session)
     {
-        return hash_hmac('sha256', 'identify:' . (int) $customerId . ':' . (int) $timestamp, $secret);
+        return hash_hmac('sha256', 'identify:' . (int) $customerId . ':' . (int) $timestamp . ':' . $session, $secret);
     }
 
     /** The checksum of a cart link: Hellotext signs the items and the time it built the link. */
