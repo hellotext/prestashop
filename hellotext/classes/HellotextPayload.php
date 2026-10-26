@@ -213,8 +213,10 @@ class HellotextPayload
 
         $customer = new Customer((int) $order->id_customer);
         $address = new Address((int) $order->id_address_delivery);
-        // An anonymized order keeps its totals for reporting but has no buyer to contact.
-        if ($customer->email === self::ANONYMOUS_EMAIL) {
+        // An anonymized order keeps its totals for reporting but has no buyer to contact, and no visit to tie it
+        // to: the session stored at checkout would lead back to the shopper who asked to be forgotten.
+        $anonymized = $customer->email === self::ANONYMOUS_EMAIL;
+        if ($anonymized) {
             $customer = new Customer();
             $address = new Address();
         }
@@ -246,7 +248,7 @@ class HellotextPayload
             'customer_phone' => Validate::isLoadedObject($address) ? $this->text($address->phone_mobile ?: $address->phone) : null,
             'customer_first_name' => Validate::isLoadedObject($customer) ? $this->text($customer->firstname) : null,
             'customer_last_name' => Validate::isLoadedObject($customer) ? $this->text($customer->lastname) : null,
-            'session' => $session ?: null,
+            'session' => !$anonymized && $session ? $session : null,
             'created_at' => HellotextTime::toUtc($order->date_add, $this->timezone),
             'updated_at' => HellotextTime::latest([
                 HellotextTime::toUtc($order->date_upd, $this->timezone),
