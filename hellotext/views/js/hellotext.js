@@ -255,7 +255,10 @@
       apiRoot: config.apiRoot,
       // Web push needs a service worker served from the shop's own origin.
       push: false
-    })).then(identify).then(function () {
+    })).catch(function (error) {
+      // A widget that fails to load (a popup or webchat) must not stop tracking and identification.
+      warn('a widget did not load (' + (error && error.message ? error.message : 'unknown error') + ')');
+    }).then(identify).then(function () {
       track('page.viewed', { object_parameters: { source: 'prestashop' } }).catch(function () {
         warn('page event failed');
       });
