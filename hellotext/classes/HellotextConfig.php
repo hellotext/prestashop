@@ -15,7 +15,7 @@ class HellotextConfig
     const DEFAULT_API_ROOT = 'https://api.hellotext.com/v1';
 
     /** Written by the code exchange; together they are a connection. */
-    const CONNECTION_KEYS = ['ACCOUNT_ID', 'INSTALLATION_KEY', 'BUSINESS_ID', 'API_KEY', 'API_ROOT', 'WEBHOOK_URL', 'SETTINGS_URL'];
+    const CONNECTION_KEYS = ['ACCOUNT_ID', 'INSTALLATION_KEY', 'BUSINESS_ID', 'API_KEY', 'API_ROOT', 'WEBHOOK_URL', 'SETTINGS_URL', 'APPROVED'];
     const STATE_KEYS = ['CONNECT_STATE', 'LAST_DELIVERY', 'LAST_READ_AT'];
 
     public static function get($key, $idShop)
@@ -35,12 +35,22 @@ class HellotextConfig
         return self::get('API_KEY', $idShop) !== '' && self::get('WEBHOOK_URL', $idShop) !== '' && self::get('BUSINESS_ID', $idShop) !== '';
     }
 
+    /**
+     * The business approved this shop in Hellotext. Until then the shop syncs, but nothing loads on the
+     * storefront: a connection confirmed by mistake cannot reach the shop's customers.
+     */
+    public static function isApproved($idShop)
+    {
+        return self::isConnected($idShop) && self::get('APPROVED', $idShop) === '1';
+    }
+
     /** Saves what Hellotext answered to the code exchange, after checking its shape. */
     public static function connect($idShop, array $response)
     {
         foreach (['account_id', 'installation_key', 'business_id', 'api_key', 'api_root', 'webhook_url', 'settings_url'] as $field) {
             self::set(strtoupper($field), isset($response[$field]) ? $response[$field] : '', $idShop);
         }
+        self::set('APPROVED', isset($response['approved']) && $response['approved'] === true ? '1' : '', $idShop);
     }
 
     public static function clear($idShop)

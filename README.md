@@ -10,6 +10,8 @@ Works with PrestaShop 1.7.7 to 9.x and PHP 7.2 or newer. The shop must be served
 1. Download `hellotext.zip` from the [latest release](https://github.com/hellotext/prestashop/releases/latest).
 2. In the back office, go to **Modules → Module Manager → Upload a module** and choose the file.
 3. Open the module and click **Connect to Hellotext**. Sign in, confirm the business, and you come back connected.
+4. In Hellotext, open **Settings → Integrations → PrestaShop** and click **Approve shop**. Until then the shop
+   syncs, but sends no messages and loads nothing on the storefront.
 
 In a multistore installation, select one shop in the multistore menu and connect it; each shop connects separately.
 
@@ -28,7 +30,8 @@ In a multistore installation, select one shop in the multistore menu and connect
 **Connection.** The Connect button sends the merchant to Hellotext with the shop's URL and a random state.
 After confirming, Hellotext sends the browser back here with a single-use code, which the module trades
 server to server for the connection's settings: the business, an installation key and a shared secret.
-No PrestaShop password, API key or webservice access is ever involved.
+No PrestaShop password, API key or webservice access is ever involved. The storefront script and its endpoints
+stay off until Hellotext sends the signed `approve` call, after the business approves the shop.
 
 **Signing.** Both directions are signed with the shared secret: hex HMAC-SHA256 of
 `timestamp\nMETHOD\npath?query\nbody`, sent in `X-Hellotext-Timestamp` and `X-Hellotext-Signature`, valid for

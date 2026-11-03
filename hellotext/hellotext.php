@@ -91,6 +91,7 @@ class Hellotext extends Module
             'hellotext' => [
                 'notice' => $notice,
                 'connected' => HellotextConfig::isConnected($idShop),
+                'approved' => HellotextConfig::isApproved($idShop),
                 'multistore_all' => Shop::isFeatureActive() && Shop::getContext() !== Shop::CONTEXT_SHOP,
                 'shop_name' => $this->context->shop->name,
                 'shop_url' => HellotextConfig::shopUrl($idShop),

@@ -18,7 +18,7 @@ class HellotextStorefront
     public static function render(Module $module, Context $context)
     {
         $idShop = (int) $context->shop->id;
-        if (!HellotextConfig::isConnected($idShop)) {
+        if (!HellotextConfig::isApproved($idShop)) {
             return '';
         }
 

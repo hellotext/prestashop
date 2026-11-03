@@ -18,7 +18,7 @@ class HellotextIdentityModuleFrontController extends ModuleFrontController
         $session = (string) Tools::getValue('session');
 
         $identity = null;
-        if (HellotextConfig::isConnected($idShop) && $customer && $customer->isLogged() && !$customer->is_guest
+        if (HellotextConfig::isApproved($idShop) && $customer && $customer->isLogged() && !$customer->is_guest
             && preg_match('/\A[A-Za-z0-9-]{8,64}\z/', $session)) {
             $timestamp = time();
             $identity = [

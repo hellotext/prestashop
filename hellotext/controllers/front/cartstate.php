@@ -17,7 +17,7 @@ class HellotextCartstateModuleFrontController extends ModuleFrontController
         $items = [];
         $cart = $this->context->cart;
 
-        if (HellotextConfig::isConnected($idShop) && Validate::isLoadedObject($cart) && !$cart->orderExists()) {
+        if (HellotextConfig::isApproved($idShop) && Validate::isLoadedObject($cart) && !$cart->orderExists()) {
             $currency = $this->context->currency->iso_code;
             foreach ($cart->getProducts() ?: [] as $line) {
                 $idAttribute = (int) $line['id_product_attribute'];

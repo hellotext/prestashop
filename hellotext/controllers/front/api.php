@@ -72,6 +72,10 @@ class HellotextApiModuleFrontController extends ModuleFrontController
                 $record = $payload->$resource((int) Tools::getValue('id'));
                 $this->respond($record ? 200 : 404, $record ? [$resource => $record] : ['error' => 'not_found'], $idShop);
                 // no break
+            case 'POST approve':
+                HellotextConfig::set('APPROVED', '1', $idShop);
+                $this->respond(200, ['approved' => true], $idShop);
+                // no break
             case 'POST disconnect':
                 $installationKey = HellotextConfig::get('INSTALLATION_KEY', $idShop);
                 HellotextConfig::clear($idShop);
@@ -109,6 +113,7 @@ class HellotextApiModuleFrontController extends ModuleFrontController
             'php_version' => PHP_VERSION,
             'currency' => Currency::getIsoCodeById((int) Configuration::get('PS_CURRENCY_DEFAULT', null, null, $idShop)),
             'missing_hooks' => $missing,
+            'approved' => HellotextConfig::isApproved($idShop),
             'last_delivery' => json_decode((string) HellotextConfig::get('LAST_DELIVERY', $idShop), true),
         ];
     }
