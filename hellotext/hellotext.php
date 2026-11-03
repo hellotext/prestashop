@@ -112,8 +112,28 @@ class Hellotext extends Module
         if (!$controller instanceof FrontController) {
             return '';
         }
+        if ($controller instanceof OrderController) {
+            $this->notifyCheckout();
+        }
 
         return HellotextStorefront::render($this, $this->context);
+    }
+
+    /**
+     * The shopper is in the checkout with a known email or account. Each step notifies again, as a guest is only
+     * known after giving their email; Hellotext records the start once per cart. The visit goes with the notice,
+     * since only this request knows it.
+     */
+    private function notifyCheckout()
+    {
+        $cart = $this->context->cart;
+        $idShop = (int) $this->context->shop->id;
+        if (!Validate::isLoadedObject($cart) || !$cart->id_customer || !$cart->nbProducts() || !HellotextConfig::isApproved($idShop)) {
+            return;
+        }
+
+        $session = isset($_COOKIE['hello_session']) ? (string) $_COOKIE['hello_session'] : '';
+        HellotextHttp::queue($idShop, 'checkout.started', (int) $cart->id, preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session) ? ['session' => $session] : []);
     }
 
     /**

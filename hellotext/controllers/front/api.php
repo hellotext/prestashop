@@ -69,6 +69,7 @@ class HellotextApiModuleFrontController extends ModuleFrontController
             case 'GET customer':
             case 'GET product':
             case 'GET order':
+            case 'GET cart':
                 $record = $payload->$resource((int) Tools::getValue('id'));
                 $this->respond($record ? 200 : 404, $record ? [$resource => $record] : ['error' => 'not_found'], $idShop);
                 // no break
