@@ -84,7 +84,11 @@
 
   // The proof is requested for this visit's session, so it is never read from a cached page.
   function fetchIdentity() {
-    return fetch(config.identityUrl + '&session=' + encodeURIComponent(sdk.session), {
+    // With friendly URLs the module link has no query string yet.
+    var url = new URL(config.identityUrl, window.location.href);
+    url.searchParams.set('session', sdk.session);
+
+    return fetch(url.toString(), {
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
       cache: 'no-store'
