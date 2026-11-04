@@ -41,7 +41,8 @@ five minutes.
 the browser. When an order is placed in the storefront the module stores the shopper's `hello_session` cookie
 with it, so Hellotext attributes the order to the visit. Each checkout page whose cart has a buyer (a customer, or a
 guest who gave their email) sends `checkout.started` with the cart and that session; Hellotext reads the cart
-back and records the start once. Webhooks only name what changed; Hellotext reads the
+back and records the start once. A campaign link's `hello_session` in the URL wins over the cookie, as in
+Hellotext.js, and cart links keep it on their way to the checkout. Webhooks only name what changed; Hellotext reads the
 current state back. They are sent after the response with a 3-second timeout: Hellotext's reconciliation every
 15 minutes catches anything lost while it was unreachable.
 

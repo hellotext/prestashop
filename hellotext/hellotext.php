@@ -132,8 +132,24 @@ class Hellotext extends Module
             return;
         }
 
-        $session = isset($_COOKIE['hello_session']) ? (string) $_COOKIE['hello_session'] : '';
-        HellotextHttp::queue($idShop, 'checkout.started', (int) $cart->id, preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session) ? ['session' => $session] : []);
+        $session = self::session();
+        HellotextHttp::queue($idShop, 'checkout.started', (int) $cart->id, $session !== '' ? ['session' => $session] : []);
+    }
+
+    /**
+     * The shopper's Hellotext visit. A campaign link's session, in the URL, wins over the cookie, as in the
+     * storefront SDK: this request runs before the SDK can store it.
+     */
+    public static function session()
+    {
+        $cookie = isset($_COOKIE['hello_session']) ? $_COOKIE['hello_session'] : '';
+        foreach ([Tools::getValue('hello_session'), $cookie] as $session) {
+            if (is_string($session) && preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
+                return $session;
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -149,8 +165,8 @@ class Hellotext extends Module
         // Only a shopper placing their own order in the storefront: an order an employee creates in the back
         // office must not take the employee's own browsing session.
         $storefront = $this->context->controller instanceof FrontController;
-        $session = isset($_COOKIE['hello_session']) ? (string) $_COOKIE['hello_session'] : '';
-        if ($storefront && preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
+        $session = self::session();
+        if ($storefront && $session !== '') {
             Db::getInstance()->insert(self::SESSION_TABLE, [
                 'id_order' => (int) $params['order']->id,
                 'session' => pSQL($session),

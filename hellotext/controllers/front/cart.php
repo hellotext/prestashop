@@ -46,7 +46,9 @@ class HellotextCartModuleFrontController extends ModuleFrontController
             }
         }
 
-        Tools::redirect($this->context->link->getPageLink('order', true));
+        // The campaign's session goes along, or the checkout would take the shopper's older visit.
+        $session = Hellotext::session();
+        Tools::redirect($this->context->link->getPageLink('order', true, null, $session !== '' ? ['hello_session' => $session] : []));
     }
 
     /** The shopper's current cart, or a new one tied to their visit. */
