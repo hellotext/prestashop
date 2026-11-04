@@ -21,6 +21,7 @@ In a multistore installation, select one shop in the multistore menu and connect
 | --- | --- |
 | `hellotext.php` | Install, configuration page, hooks that notice changes |
 | `classes/HellotextStorefront.php`, `views/js/hellotext.js` | Loads Hellotext.js and reports page, product and cart activity |
+| `views/js/hellotext-sw.js` | Push service worker, served from the shop's origin; its scope is the module's folder |
 | `controllers/front/api.php` | Signed reads Hellotext uses: status, customers, products, orders |
 | `controllers/front/cart.php` | Opens a signed cart link from Hellotext and goes to checkout |
 | `controllers/front/cartstate.php` | The visitor's own cart, for the storefront script |
@@ -45,6 +46,10 @@ back and records the start once. A campaign link's `hello_session` in the URL wi
 Hellotext.js, and cart links keep it on their way to the checkout. Webhooks only name what changed; Hellotext reads the
 current state back. They are sent after the response with a 3-second timeout: Hellotext's reconciliation every
 15 minutes catches anything lost while it was unreachable.
+
+**Push.** The module ships its own service worker and passes it to Hellotext.js, so merchants upload nothing.
+Push starts once the business has a Push channel, over HTTPS, and only asks visitors through Hellotext's own
+prompts (the Smart Alert or a popup).
 
 **Privacy.** Payloads carry only what Hellotext's features need: customer name, email, phone and newsletter
 choice; product catalog data; order totals, lines, state history and shipping address. Uninstalling the module

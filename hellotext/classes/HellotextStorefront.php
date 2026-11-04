@@ -33,6 +33,8 @@ class HellotextStorefront
             'identityUrl' => $context->link->getModuleLink('hellotext', 'identity', [], true),
             'product' => self::product($context, $idShop),
             'pageSection' => self::pageSection($context->controller),
+            // Same origin as the page, as browsers require for Push.
+            'pushWorkerUrl' => $module->getPathUri() . 'views/js/hellotext-sw.js',
             // The purchased cart is gone: its lines were bought, not removed.
             'orderConfirmation' => $context->controller instanceof OrderConfirmationController,
         ];

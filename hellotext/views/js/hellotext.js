@@ -253,8 +253,8 @@
 
     return Promise.resolve(sdk.initialize(config.businessId, {
       apiRoot: config.apiRoot,
-      // Web push needs a service worker served from the shop's own origin.
-      push: false
+      // The module's own worker: Push starts once the business has a Push channel, and never prompts by itself.
+      push: { serviceWorkerUrl: config.pushWorkerUrl }
     })).catch(function (error) {
       // A widget that fails to load (a popup or webchat) must not stop tracking and identification.
       warn('a widget did not load (' + (error && error.message ? error.message : 'unknown error') + ')');
