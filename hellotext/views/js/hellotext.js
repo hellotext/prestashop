@@ -258,6 +258,12 @@
     })).catch(function (error) {
       // A widget that fails to load (a popup or webchat) must not stop tracking and identification.
       warn('a widget did not load (' + (error && error.message ? error.message : 'unknown error') + ')');
+    }).then(function () {
+      // Initializing builds a new page: set its section, which every event of this page reports, Webchat
+      // messages included.
+      if (sdk.page) {
+        sdk.page.section = config.pageSection;
+      }
     }).then(identify).then(function () {
       track('page.viewed', { object_parameters: { source: 'prestashop' } }).catch(function () {
         warn('page event failed');

@@ -12,7 +12,7 @@ if (!defined('_PS_VERSION_')) {
 
 class HellotextStorefront
 {
-    const SDK_URL = 'https://cdn.jsdelivr.net/npm/@hellotext/hellotext@2/dist/hellotext.js';
+    const SDK_URL = 'https://cdn.jsdelivr.net/npm/@hellotext/hellotext@3/dist/hellotext.js';
     const MAX_COMBINATIONS = 200;
 
     public static function render(Module $module, Context $context)
@@ -32,6 +32,7 @@ class HellotextStorefront
             // The signed-in proof is fetched per visit, never rendered here: this page can be cached.
             'identityUrl' => $context->link->getModuleLink('hellotext', 'identity', [], true),
             'product' => self::product($context, $idShop),
+            'pageSection' => self::pageSection($context->controller),
             // The purchased cart is gone: its lines were bought, not removed.
             'orderConfirmation' => $context->controller instanceof OrderConfirmationController,
         ];
@@ -41,6 +42,19 @@ class HellotextStorefront
         return '<script type="application/json" id="hellotext-config">'
             . json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES)
             . '</script>';
+    }
+
+    /** The kind of page, as Hellotext.js names it: other pages have none. */
+    private static function pageSection($controller)
+    {
+        if ($controller instanceof IndexController) {
+            return 'homepage';
+        }
+        if ($controller instanceof CategoryController) {
+            return 'product_collection';
+        }
+
+        return $controller instanceof ProductController ? 'product_details' : null;
     }
 
     /** The product page's product, and each combination the shopper can pick. */
