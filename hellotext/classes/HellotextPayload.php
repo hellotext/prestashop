@@ -279,8 +279,18 @@ class HellotextPayload
             return null;
         }
 
+        // Cart prices follow the request's currency, not the cart's: price it in the cart's own.
+        $context = Context::getContext();
+        $currency = $context->currency;
+        $context->currency = Currency::getCurrencyInstance((int) $cart->id_currency);
+        try {
+            $lines = $cart->getProducts() ?: [];
+        } finally {
+            $context->currency = $currency;
+        }
+
         $items = [];
-        foreach ($cart->getProducts() ?: [] as $line) {
+        foreach ($lines as $line) {
             if ((int) $line['cart_quantity'] <= 0) {
                 continue;
             }

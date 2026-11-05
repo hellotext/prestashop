@@ -19,7 +19,7 @@ class HellotextIdentityModuleFrontController extends ModuleFrontController
 
         $identity = null;
         if (HellotextConfig::isApproved($idShop) && $customer && $customer->isLogged() && !$customer->is_guest
-            && preg_match('/\A[A-Za-z0-9-]{8,64}\z/', $session)) {
+            && preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
             $timestamp = time();
             $identity = [
                 'id' => (string) (int) $customer->id,
