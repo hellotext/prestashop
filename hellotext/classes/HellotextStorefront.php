@@ -12,13 +12,13 @@ if (!defined('_PS_VERSION_')) {
 
 class HellotextStorefront
 {
-    const SDK_URL = 'https://cdn.jsdelivr.net/npm/@hellotext/hellotext@2/dist/hellotext.js';
+    const SDK_URL = 'https://cdn.jsdelivr.net/npm/@hellotext/hellotext@3/dist/hellotext.js';
     const MAX_COMBINATIONS = 200;
 
     public static function render(Module $module, Context $context)
     {
         $idShop = (int) $context->shop->id;
-        if (!HellotextConfig::isConnected($idShop)) {
+        if (!HellotextConfig::isApproved($idShop)) {
             return '';
         }
 
@@ -29,8 +29,12 @@ class HellotextStorefront
             'installationKey' => HellotextConfig::get('INSTALLATION_KEY', $idShop),
             'currency' => $context->currency->iso_code,
             'cartUrl' => $context->link->getModuleLink('hellotext', 'cartstate', [], true),
-            'identity' => self::identity($context, $idShop),
+            // The signed-in proof is fetched per visit, never rendered here: this page can be cached.
+            'identityUrl' => $context->link->getModuleLink('hellotext', 'identity', [], true),
             'product' => self::product($context, $idShop),
+            'pageSection' => self::pageSection($context->controller),
+            // Same origin as the page, as browsers require for Push.
+            'pushWorkerUrl' => $module->getPathUri() . 'views/js/hellotext-sw.js',
             // The purchased cart is gone: its lines were bought, not removed.
             'orderConfirmation' => $context->controller instanceof OrderConfirmationController,
         ];
@@ -42,20 +46,17 @@ class HellotextStorefront
             . '</script>';
     }
 
-    /** Signed for a day: Hellotext checks the shop's signature before linking the visit to the customer. */
-    private static function identity(Context $context, $idShop)
+    /** The kind of page, as Hellotext.js names it: other pages have none. */
+    private static function pageSection($controller)
     {
-        if (!$context->customer || !$context->customer->isLogged() || $context->customer->is_guest) {
-            return null;
+        if ($controller instanceof IndexController) {
+            return 'homepage';
+        }
+        if ($controller instanceof CategoryController) {
+            return 'product_collection';
         }
 
-        $timestamp = time();
-
-        return [
-            'id' => (string) (int) $context->customer->id,
-            'timestamp' => (string) $timestamp,
-            'signature' => HellotextSigner::identity(HellotextConfig::get('API_KEY', $idShop), $context->customer->id, $timestamp),
-        ];
+        return $controller instanceof ProductController ? 'product_details' : null;
     }
 
     /** The product page's product, and each combination the shopper can pick. */

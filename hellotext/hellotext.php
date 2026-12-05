@@ -91,6 +91,7 @@ class Hellotext extends Module
             'hellotext' => [
                 'notice' => $notice,
                 'connected' => HellotextConfig::isConnected($idShop),
+                'approved' => HellotextConfig::isApproved($idShop),
                 'multistore_all' => Shop::isFeatureActive() && Shop::getContext() !== Shop::CONTEXT_SHOP,
                 'shop_name' => $this->context->shop->name,
                 'shop_url' => HellotextConfig::shopUrl($idShop),
@@ -111,8 +112,44 @@ class Hellotext extends Module
         if (!$controller instanceof FrontController) {
             return '';
         }
+        if ($controller instanceof OrderController) {
+            $this->notifyCheckout();
+        }
 
         return HellotextStorefront::render($this, $this->context);
+    }
+
+    /**
+     * The shopper is in the checkout with a known email or account. Each step notifies again, as a guest is only
+     * known after giving their email; Hellotext records the start once per cart. The visit goes with the notice,
+     * since only this request knows it.
+     */
+    private function notifyCheckout()
+    {
+        $cart = $this->context->cart;
+        $idShop = (int) $this->context->shop->id;
+        if (!Validate::isLoadedObject($cart) || !$cart->id_customer || !$cart->nbProducts() || !HellotextConfig::isApproved($idShop)) {
+            return;
+        }
+
+        $session = self::session();
+        HellotextHttp::queue($idShop, 'checkout.started', (int) $cart->id, $session !== '' ? ['session' => $session] : []);
+    }
+
+    /**
+     * The shopper's Hellotext visit. A campaign link's session, in the URL, wins over the cookie, as in the
+     * storefront SDK: this request runs before the SDK can store it.
+     */
+    public static function session()
+    {
+        $cookie = isset($_COOKIE['hello_session']) ? $_COOKIE['hello_session'] : '';
+        foreach ([Tools::getValue('hello_session'), $cookie] as $session) {
+            if (is_string($session) && preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
+                return $session;
+            }
+        }
+
+        return '';
     }
 
     /**
@@ -125,8 +162,11 @@ class Hellotext extends Module
             return;
         }
 
-        $session = isset($_COOKIE['hello_session']) ? (string) $_COOKIE['hello_session'] : '';
-        if (preg_match('/\A[A-Za-z0-9_-]{8,64}\z/', $session)) {
+        // Only a shopper placing their own order in the storefront: an order an employee creates in the back
+        // office must not take the employee's own browsing session.
+        $storefront = $this->context->controller instanceof FrontController;
+        $session = self::session();
+        if ($storefront && $session !== '') {
             Db::getInstance()->insert(self::SESSION_TABLE, [
                 'id_order' => (int) $params['order']->id,
                 'session' => pSQL($session),
@@ -225,7 +265,17 @@ class Hellotext extends Module
     private function handleConfigurationRequest($idShop)
     {
         if (Tools::getValue('code') && Tools::getValue('state')) {
-            return $this->completeConnection($idShop, (string) Tools::getValue('code'), (string) Tools::getValue('state'));
+            $notice = $this->completeConnection($idShop, (string) Tools::getValue('code'), (string) Tools::getValue('state'));
+            // Leaves the single-use code out of the address bar, so a reload does not try it again.
+            if ($notice['type'] === 'success') {
+                Tools::redirectAdmin($this->configureUrl() . '&hellotext_connected=1');
+            }
+
+            return $notice;
+        }
+
+        if (Tools::getValue('hellotext_connected') && HellotextConfig::isConnected($idShop)) {
+            return ['type' => 'success', 'message' => $this->l('Your shop is connected. Hellotext is importing your catalog.')];
         }
 
         if (Tools::isSubmit('hellotextTest') && HellotextConfig::isConnected($idShop)) {

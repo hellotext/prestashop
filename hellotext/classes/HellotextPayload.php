@@ -12,6 +12,8 @@ if (!defined('_PS_VERSION_')) {
 class HellotextPayload
 {
     const CONTROL_CHARACTERS = '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u';
+    /** The account PrestaShop's GDPR module moves anonymized customers and their orders to: nobody to contact. */
+    const ANONYMOUS_EMAIL = 'anonymous@psgdpr.com';
 
     /** @var int */
     private $idShop;
@@ -37,7 +39,8 @@ class HellotextPayload
     {
         $rows = Db::getInstance()->executeS(
             'SELECT id_customer FROM `' . _DB_PREFIX_ . 'customer`
-             WHERE id_shop = ' . $this->idShop . ' AND deleted = 0 AND is_guest = 0 AND id_customer > ' . (int) $afterId . '
+             WHERE id_shop = ' . $this->idShop . ' AND deleted = 0 AND is_guest = 0 AND id_customer > ' . (int) $afterId . "
+               AND email <> '" . self::ANONYMOUS_EMAIL . "'" . '
              ORDER BY id_customer ASC LIMIT ' . ((int) $limit + 1)
         ) ?: [];
 
@@ -49,7 +52,8 @@ class HellotextPayload
     public function customer($id)
     {
         $customer = new Customer((int) $id);
-        if (!Validate::isLoadedObject($customer) || $customer->deleted || $customer->is_guest || (int) $customer->id_shop !== $this->idShop) {
+        if (!Validate::isLoadedObject($customer) || $customer->deleted || $customer->is_guest || (int) $customer->id_shop !== $this->idShop
+            || $customer->email === self::ANONYMOUS_EMAIL) {
             return null;
         }
 
@@ -209,6 +213,13 @@ class HellotextPayload
 
         $customer = new Customer((int) $order->id_customer);
         $address = new Address((int) $order->id_address_delivery);
+        // An anonymized order keeps its totals for reporting but has no buyer to contact, and no visit to tie it
+        // to: the session stored at checkout would lead back to the shopper who asked to be forgotten.
+        $anonymized = $customer->email === self::ANONYMOUS_EMAIL;
+        if ($anonymized) {
+            $customer = new Customer();
+            $address = new Address();
+        }
         $facts = $this->lifecycle($order);
         $slips = Db::getInstance()->getRow(
             'SELECT SUM(total_products_tax_incl + total_shipping_tax_incl) AS refunded, MAX(date_add) AS last_at
@@ -237,7 +248,7 @@ class HellotextPayload
             'customer_phone' => Validate::isLoadedObject($address) ? $this->text($address->phone_mobile ?: $address->phone) : null,
             'customer_first_name' => Validate::isLoadedObject($customer) ? $this->text($customer->firstname) : null,
             'customer_last_name' => Validate::isLoadedObject($customer) ? $this->text($customer->lastname) : null,
-            'session' => $session ?: null,
+            'session' => !$anonymized && $session ? $session : null,
             'created_at' => HellotextTime::toUtc($order->date_add, $this->timezone),
             'updated_at' => HellotextTime::latest([
                 HellotextTime::toUtc($order->date_upd, $this->timezone),
@@ -248,15 +259,83 @@ class HellotextPayload
             'shipped_at' => $facts['shipped_at'],
             'delivered_at' => $facts['delivered_at'],
             'cancelled_at' => $facts['cancelled_at'],
-            'shipping_address' => Validate::isLoadedObject($address) ? [
-                'country' => Country::getIsoById((int) $address->id_country),
-                'state' => $address->id_state ? State::getNameById((int) $address->id_state) : null,
-                'city' => $address->city,
-                'street' => trim($address->address1 . ' ' . $address->address2),
-                'postal_code' => $address->postcode,
-            ] : null,
+            'shipping_address' => $this->address($address),
             'items' => $items,
         ];
+    }
+
+    /**
+     * A cart whose shopper reached the checkout, with the buyer it has by then (a customer or a guest who gave
+     * their email). Null for a cart of another shop, without a buyer, anonymized or empty.
+     */
+    public function cart($id)
+    {
+        $cart = new Cart((int) $id);
+        if (!Validate::isLoadedObject($cart) || (int) $cart->id_shop !== $this->idShop || !$cart->id_customer) {
+            return null;
+        }
+        $customer = new Customer((int) $cart->id_customer);
+        if (!Validate::isLoadedObject($customer) || $customer->email === self::ANONYMOUS_EMAIL) {
+            return null;
+        }
+
+        // Cart prices follow the request's currency, not the cart's: price it in the cart's own.
+        $context = Context::getContext();
+        $currency = $context->currency;
+        $context->currency = Currency::getCurrencyInstance((int) $cart->id_currency);
+        try {
+            $lines = $cart->getProducts() ?: [];
+        } finally {
+            $context->currency = $currency;
+        }
+
+        $items = [];
+        foreach ($lines as $line) {
+            if ((int) $line['cart_quantity'] <= 0) {
+                continue;
+            }
+            $items[] = [
+                'product_id' => (int) $line['id_product'],
+                'combination_id' => (int) $line['id_product_attribute'],
+                'name' => $this->text($line['name']) ?: 'Product #' . (int) $line['id_product'],
+                'sku' => $this->text($line['reference']),
+                'quantity' => (int) $line['cart_quantity'],
+                'price' => $this->amount($line['price_wt']),
+            ];
+        }
+        if (!$items) {
+            return null;
+        }
+
+        $address = new Address((int) $cart->id_address_delivery);
+        $updatedAt = HellotextTime::toUtc($cart->date_upd, $this->timezone);
+
+        return [
+            'cart_id' => (int) $cart->id,
+            'reference' => HellotextConfig::reference($this->idShop, 'cart', $cart->id),
+            'currency' => Currency::getIsoCodeById((int) $cart->id_currency),
+            'ordered' => (bool) $cart->orderExists(),
+            'customer_id' => !$customer->is_guest ? (int) $customer->id : null,
+            'customer_email' => $this->text($customer->email),
+            'customer_phone' => Validate::isLoadedObject($address) ? $this->text($address->phone_mobile ?: $address->phone) : null,
+            'customer_first_name' => $this->text($customer->firstname),
+            'customer_last_name' => $this->text($customer->lastname),
+            'created_at' => $updatedAt,
+            'updated_at' => $updatedAt,
+            'shipping_address' => $this->address($address),
+            'items' => $items,
+        ];
+    }
+
+    private function address(Address $address)
+    {
+        return Validate::isLoadedObject($address) ? [
+            'country' => Country::getIsoById((int) $address->id_country),
+            'state' => $address->id_state ? State::getNameById((int) $address->id_state) : null,
+            'city' => $address->city,
+            'street' => trim($address->address1 . ' ' . $address->address2),
+            'postal_code' => $address->postcode,
+        ] : null;
     }
 
     /**

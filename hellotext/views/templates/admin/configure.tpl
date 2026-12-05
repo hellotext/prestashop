@@ -14,7 +14,11 @@
     <div class="alert alert-warning">{l s='Select a single shop in the multistore menu to connect it. Each shop connects separately.' mod='hellotext'}</div>
   {elseif $hellotext.connected}
     <p class="lead">{l s='Your shop is connected to Hellotext.' mod='hellotext'}</p>
-    <p>{l s='Customers, products and orders sync automatically, and Hellotext runs on your storefront.' mod='hellotext'}</p>
+    {if $hellotext.approved}
+      <p>{l s='Customers, products and orders sync automatically, and Hellotext runs on your storefront.' mod='hellotext'}</p>
+    {else}
+      <div class="alert alert-info">{l s='Customers, products and orders are syncing. Approve the shop in Hellotext, under Settings → Integrations, to start sending messages and load Hellotext on your storefront.' mod='hellotext'}</div>
+    {/if}
     <p>
       {if $hellotext.settings_url}
         <a class="btn btn-primary" href="{$hellotext.settings_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener">{l s='Open in Hellotext' mod='hellotext'}</a>

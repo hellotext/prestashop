@@ -29,7 +29,8 @@ check('rejects another path', !HellotextSigner::valid($secret, '1700000000', $si
 check('rejects another body', !HellotextSigner::valid($secret, '1700000000', $signature, 'POST', $path, '{}', 1700000000));
 check('rejects an empty secret', !HellotextSigner::valid('', '1700000000', $signature, 'GET', $path, '', 1700000000));
 check('rejects a malformed timestamp', !HellotextSigner::valid($secret, '17e8', $signature, 'GET', $path, '', 1700000000));
-check('identity proof', HellotextSigner::identity($secret, 42, 1700000000) === hash_hmac('sha256', 'identify:42:1700000000', $secret));
+check('identity proof is bound to the visit',
+    HellotextSigner::identity($secret, 42, 1700000000, 'abc-session') === hash_hmac('sha256', 'identify:42:1700000000:abc-session', $secret));
 check('cart checksum', HellotextSigner::cart($secret, '7:31:2', 1700000000) === hash_hmac('sha256', 'cart:7:31:2:1700000000', $secret));
 
 check('shop time to UTC', HellotextTime::toUtc('2025-02-02 07:00:00', 'America/Montevideo') === '2025-02-02 10:00:00');

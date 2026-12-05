@@ -20,12 +20,12 @@ class HellotextHttp
     private static $queue = [];
 
     /** Queues a notice, sent once the shop has answered its own request. */
-    public static function queue($idShop, $topic, $id = null)
+    public static function queue($idShop, $topic, $id = null, array $extra = [])
     {
         if (!self::$queue) {
             register_shutdown_function([__CLASS__, 'flush']);
         }
-        self::$queue[] = [$idShop, $topic, $id];
+        self::$queue[] = [$idShop, $topic, $id, $extra];
     }
 
     public static function flush()
@@ -38,12 +38,12 @@ class HellotextHttp
         $queue = self::$queue;
         self::$queue = [];
         foreach ($queue as $notice) {
-            self::webhook($notice[0], $notice[1], $notice[2]);
+            self::webhook($notice[0], $notice[1], $notice[2], $notice[3]);
         }
     }
 
     /** Sends a signed notice now. Returns whether Hellotext accepted it. */
-    public static function webhook($idShop, $topic, $id = null)
+    public static function webhook($idShop, $topic, $id = null, array $extra = [])
     {
         $url = HellotextConfig::get('WEBHOOK_URL', $idShop);
         $secret = HellotextConfig::get('API_KEY', $idShop);
@@ -55,7 +55,7 @@ class HellotextHttp
         if ($id !== null) {
             $payload['id'] = (int) $id;
         }
-        $body = json_encode($payload);
+        $body = json_encode($payload + $extra);
         $timestamp = (string) time();
         $parts = parse_url($url);
         $path = (isset($parts['path']) ? $parts['path'] : '/') . (isset($parts['query']) ? '?' . $parts['query'] : '');
