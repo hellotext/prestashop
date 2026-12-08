@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0
+
+- Products and combinations report the units left to sell, which Hellotext reads for Low-Stock Pouncer.
+
 ## 1.0.0
 
 - Connect a shop to Hellotext from the module's page, without sharing passwords or pasting keys.

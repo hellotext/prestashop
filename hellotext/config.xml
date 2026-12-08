@@ -2,7 +2,7 @@
 <module>
     <name>hellotext</name>
     <displayName><![CDATA[Hellotext]]></displayName>
-    <version><![CDATA[1.0.0]]></version>
+    <version><![CDATA[1.1.0]]></version>
     <description><![CDATA[Recover carts, follow up orders and grow your audience with WhatsApp, SMS and email.]]></description>
     <author><![CDATA[Hellotext]]></author>
     <tab><![CDATA[advertising_marketing]]></tab>
