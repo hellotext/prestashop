@@ -102,6 +102,8 @@ class HellotextPayload
             'currency' => $this->currency(),
             'active' => (bool) $product->active && $product->visibility !== 'none',
             'available' => $available,
+            // A product with combinations counts its units on each of them.
+            'quantity' => $combinations ? null : $this->quantity($product, 0),
             'price' => $this->amount(Product::getPriceStatic($product->id, true, null, 6)),
             'regular_price' => $this->amount(Product::getPriceStatic($product->id, true, null, 6, null, false, false)),
             'url' => $this->link->getProductLink($product, null, null, null, $this->idLang, $this->idShop),
@@ -139,6 +141,7 @@ class HellotextPayload
                 'price' => $this->amount(Product::getPriceStatic($product->id, true, $id, 6)),
                 'regular_price' => $this->amount(Product::getPriceStatic($product->id, true, $id, 6, null, false, false)),
                 'available' => $this->available($product, $id),
+                'quantity' => $this->quantity($product, $id),
                 'image' => $image ? $this->imageUrl($product, (int) $image['id_image']) : null,
                 'url' => $this->link->getProductLink($product, null, null, null, $this->idLang, $this->idShop, $id),
             ];
@@ -155,6 +158,20 @@ class HellotextPayload
 
         return StockAvailable::getQuantityAvailableByProduct((int) $product->id, (int) $idProductAttribute, $this->idShop) > 0
             || Product::isAvailableWhenOutOfStock(StockAvailable::outOfStock((int) $product->id, $this->idShop));
+    }
+
+    /**
+     * The units left to sell, never below 0. Null when the shop does not manage stock or keeps selling the product at
+     * zero: no count bounds what a shopper can buy.
+     */
+    private function quantity(Product $product, $idProductAttribute)
+    {
+        if (!(int) Configuration::get('PS_STOCK_MANAGEMENT', null, null, $this->idShop)
+            || Product::isAvailableWhenOutOfStock(StockAvailable::outOfStock((int) $product->id, $this->idShop))) {
+            return null;
+        }
+
+        return max(0, (int) StockAvailable::getQuantityAvailableByProduct((int) $product->id, (int) $idProductAttribute, $this->idShop));
     }
 
     private function imageUrl(Product $product, $idImage)
